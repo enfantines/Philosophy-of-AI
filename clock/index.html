@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clock</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0a0a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Courier New', monospace;
+    }
+
+    .clock-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .analog-clock {
+      position: relative;
+      width: 280px;
+      height: 280px;
+    }
+
+    .clock-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #111;
+      border: 3px solid #333;
+      position: relative;
+      box-shadow: 0 0 40px rgba(255, 255, 255, 0.05), inset 0 0 20px rgba(0,0,0,0.5);
+    }
+
+    .tick {
+      position: absolute;
+      width: 2px;
+      height: 10px;
+      background: #444;
+      top: 8px;
+      left: 50%;
+      transform-origin: bottom center;
+      transform: translateX(-50%);
+    }
+
+    .tick.major {
+      width: 3px;
+      height: 16px;
+      background: #888;
+    }
+
+    .hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: bottom center;
+      border-radius: 4px;
+    }
+
+    .hour-hand {
+      width: 5px;
+      height: 80px;
+      background: #e0e0e0;
+      margin-left: -2.5px;
+      border-radius: 4px 4px 2px 2px;
+    }
+
+    .minute-hand {
+      width: 3px;
+      height: 110px;
+      background: #c0c0c0;
+      margin-left: -1.5px;
+      border-radius: 4px 4px 2px 2px;
+    }
+
+    .second-hand {
+      width: 1.5px;
+      height: 120px;
+      background: #ff4444;
+      margin-left: -0.75px;
+      border-radius: 2px;
+    }
+
+    .center-dot {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #fff;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+    }
+
+    .digital-time {
+      font-size: 48px;
+      font-weight: bold;
+      color: #e0e0e0;
+      letter-spacing: 4px;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+    }
+
+    .digital-time .seconds {
+      font-size: 32px;
+      color: #888;
+      vertical-align: middle;
+    }
+
+    .date-display {
+      font-size: 14px;
+      color: #555;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <div class="clock-container">
+    <div class="analog-clock">
+      <div class="clock-face" id="clockFace">
+        <div class="hand hour-hand" id="hourHand"></div>
+        <div class="hand minute-hand" id="minuteHand"></div>
+        <div class="hand second-hand" id="secondHand"></div>
+        <div class="center-dot"></div>
+      </div>
+    </div>
+    <div class="digital-time" id="digitalTime"></div>
+    <div class="date-display" id="dateDisplay"></div>
+  </div>
+
+  <script>
+    const clockFace = document.getElementById('clockFace');
+
+    // Draw tick marks
+    for (let i = 0; i < 60; i++) {
+      const tick = document.createElement('div');
+      tick.classList.add('tick');
+      if (i % 5 === 0) tick.classList.add('major');
+      tick.style.transform = `translateX(-50%) rotate(${i * 6}deg)`;
+      clockFace.insertBefore(tick, clockFace.firstChild);
+    }
+
+    const hourHand = document.getElementById('hourHand');
+    const minuteHand = document.getElementById('minuteHand');
+    const secondHand = document.getElementById('secondHand');
+    const digitalTime = document.getElementById('digitalTime');
+    const dateDisplay = document.getElementById('dateDisplay');
+
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function update() {
+      const now = new Date();
+      const h = now.getHours();
+      const m = now.getMinutes();
+      const s = now.getSeconds();
+      const ms = now.getMilliseconds();
+
+      const secondDeg = (s + ms / 1000) * 6;
+      const minuteDeg = (m + s / 60) * 6;
+      const hourDeg = ((h % 12) + m / 60) * 30;
+
+      hourHand.style.transform = `rotate(${hourDeg}deg)`;
+      minuteHand.style.transform = `rotate(${minuteDeg}deg)`;
+      secondHand.style.transform = `rotate(${secondDeg}deg)`;
+
+      const hh = String(h).padStart(2, '0');
+      const mm = String(m).padStart(2, '0');
+      const ss = String(s).padStart(2, '0');
+      digitalTime.innerHTML = `${hh}:${mm}<span class="seconds">:${ss}</span>`;
+
+      dateDisplay.textContent = `${days[now.getDay()]}  ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    }
+
+    update();
+    setInterval(update, 50);
+  </script>
+</body>
+</html>
