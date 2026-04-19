@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="隔週アラーム">
+  <title>隔週アラーム</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f0f0f;
+      color: #f0f0f0;
+      font-family: -apple-system, 'Helvetica Neue', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 24px 32px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      margin-bottom: 40px;
+      color: #fff;
+    }
+
+    .status-card {
+      background: #1a1a1a;
+      border-radius: 20px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 360px;
+      margin-bottom: 20px;
+    }
+
+    .status-label {
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+    }
+
+    .next-date {
+      font-size: 32px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .next-detail {
+      font-size: 14px;
+      color: #888;
+    }
+
+    .countdown {
+      font-size: 14px;
+      color: #4a9eff;
+      margin-top: 12px;
+      font-weight: 500;
+    }
+
+    .toggle-card {
+      background: #1a1a1a;
+      border-radius: 20px;
+      padding: 20px 24px;
+      width: 100%;
+      max-width: 360px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toggle-label {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .toggle {
+      position: relative;
+      width: 52px;
+      height: 30px;
+    }
+
+    .toggle input { display: none; }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #333;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      background: #fff;
+      border-radius: 50%;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.3s;
+    }
+
+    .toggle input:checked + .toggle-slider { background: #4a9eff; }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(22px); }
+
+    .settings-card {
+      background: #1a1a1a;
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 360px;
+      margin-bottom: 20px;
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .setting-row:last-child { margin-bottom: 0; }
+
+    .setting-name {
+      font-size: 14px;
+      color: #aaa;
+    }
+
+    .setting-input {
+      background: #2a2a2a;
+      border: 1px solid #333;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 14px;
+      padding: 6px 12px;
+      outline: none;
+      text-align: center;
+      width: 120px;
+    }
+
+    .btn-save {
+      width: 100%;
+      max-width: 360px;
+      padding: 16px;
+      background: #4a9eff;
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 16px;
+      transition: opacity 0.2s;
+    }
+
+    .btn-save:active { opacity: 0.8; }
+
+    .notice {
+      font-size: 12px;
+      color: #444;
+      text-align: center;
+      max-width: 300px;
+      line-height: 1.6;
+    }
+
+    .notice a { color: #4a9eff; text-decoration: none; }
+
+    .week-badges {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #2a2a2a;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: #666;
+    }
+
+    .badge.active {
+      background: #1a3a6a;
+      color: #4a9eff;
+    }
+  </style>
+</head>
+<body>
+  <h1>⏰ 隔週アラーム</h1>
+
+  <div class="status-card">
+    <div class="status-label">次のアラーム</div>
+    <div class="next-date" id="nextDate">—</div>
+    <div class="next-detail" id="nextDetail">—</div>
+    <div class="countdown" id="countdown"></div>
+    <div class="week-badges" id="weekBadges"></div>
+  </div>
+
+  <div class="toggle-card">
+    <span class="toggle-label">アラーム有効</span>
+    <label class="toggle">
+      <input type="checkbox" id="enableToggle">
+      <span class="toggle-slider"></span>
+    </label>
+  </div>
+
+  <div class="settings-card">
+    <div class="setting-row">
+      <span class="setting-name">開始日</span>
+      <input type="date" class="setting-input" id="startDate">
+    </div>
+    <div class="setting-row">
+      <span class="setting-name">時刻</span>
+      <input type="time" class="setting-input" id="alarmTime" value="07:00">
+    </div>
+    <div class="setting-row">
+      <span class="setting-name">曜日</span>
+      <select class="setting-input" id="alarmDay">
+        <option value="0">日曜</option>
+        <option value="1">月曜</option>
+        <option value="2">火曜</option>
+        <option value="3">水曜</option>
+        <option value="4">木曜</option>
+        <option value="5">金曜</option>
+        <option value="6">土曜</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn-save" id="saveBtn">保存して通知をセット</button>
+
+  <p class="notice">
+    iPhoneはホーム画面に追加 →「共有」→「ホーム画面に追加」<br>
+    通知を許可するとアラームが届きます
+  </p>
+
+  <script>
+    const STORAGE_KEY = 'biweekly_alarm';
+    const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
+    const dayNamesLong = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
+
+    function loadSettings() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {
+        enabled: false,
+        startDate: new Date().toISOString().split('T')[0],
+        alarmTime: '07:00',
+        alarmDay: 1
+      };
+    }
+
+    function saveSettings(s) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    }
+
+    function getNextAlarmDate(settings) {
+      const [h, m] = settings.alarmTime.split(':').map(Number);
+      const targetDay = parseInt(settings.alarmDay);
+      const start = new Date(settings.startDate);
+
+      // Find first occurrence of target day on or after start date
+      const firstOccurrence = new Date(start);
+      while (firstOccurrence.getDay() !== targetDay) {
+        firstOccurrence.setDate(firstOccurrence.getDate() + 1);
+      }
+      firstOccurrence.setHours(h, m, 0, 0);
+
+      const now = new Date();
+      let candidate = new Date(firstOccurrence);
+
+      // Advance by 2 weeks until we find a future date
+      while (candidate <= now) {
+        candidate = new Date(candidate.getTime() + 14 * 24 * 60 * 60 * 1000);
+      }
+
+      return candidate;
+    }
+
+    function getAlarmWeeks(settings) {
+      const [h, m] = settings.alarmTime.split(':').map(Number);
+      const targetDay = parseInt(settings.alarmDay);
+      const start = new Date(settings.startDate);
+
+      const firstOccurrence = new Date(start);
+      while (firstOccurrence.getDay() !== targetDay) {
+        firstOccurrence.setDate(firstOccurrence.getDate() + 1);
+      }
+      firstOccurrence.setHours(h, m, 0, 0);
+
+      // Collect next 6 alarm dates
+      const dates = [];
+      let d = new Date(firstOccurrence);
+      const now = new Date();
+      while (d <= now) {
+        d = new Date(d.getTime() + 14 * 24 * 60 * 60 * 1000);
+      }
+      for (let i = 0; i < 6; i++) {
+        dates.push(new Date(d));
+        d = new Date(d.getTime() + 14 * 24 * 60 * 60 * 1000);
+      }
+      return dates;
+    }
+
+    function formatCountdown(ms) {
+      const days = Math.floor(ms / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((ms % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const mins = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+      if (days > 0) return `あと ${days}日 ${hours}時間`;
+      if (hours > 0) return `あと ${hours}時間 ${mins}分`;
+      return `あと ${mins}分`;
+    }
+
+    function updateUI() {
+      const s = loadSettings();
+      document.getElementById('enableToggle').checked = s.enabled;
+      document.getElementById('startDate').value = s.startDate;
+      document.getElementById('alarmTime').value = s.alarmTime;
+      document.getElementById('alarmDay').value = s.alarmDay;
+
+      const next = getNextAlarmDate(s);
+      const months = next.getMonth() + 1;
+      const dates2 = next.getDate();
+      document.getElementById('nextDate').textContent =
+        s.enabled ? `${months}月${dates2}日 (${dayNames[next.getDay()]})` : '無効';
+      document.getElementById('nextDetail').textContent =
+        s.enabled ? `${dayNamesLong[next.getDay()]} ${s.alarmTime}` : 'アラームをオンにしてください';
+
+      if (s.enabled) {
+        const diff = next - new Date();
+        document.getElementById('countdown').textContent = formatCountdown(diff);
+
+        const weeks = getAlarmWeeks(s);
+        const badgesEl = document.getElementById('weekBadges');
+        badgesEl.innerHTML = '';
+        weeks.slice(0, 4).forEach((d, i) => {
+          const b = document.createElement('div');
+          b.className = 'badge' + (i === 0 ? ' active' : '');
+          b.textContent = `${d.getMonth()+1}/${d.getDate()}`;
+          badgesEl.appendChild(b);
+        });
+      } else {
+        document.getElementById('countdown').textContent = '';
+        document.getElementById('weekBadges').innerHTML = '';
+      }
+    }
+
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) return false;
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission === 'denied') return false;
+      const result = await Notification.requestPermission();
+      return result === 'granted';
+    }
+
+    async function scheduleNotifications(settings) {
+      if (!('serviceWorker' in navigator)) return;
+
+      const reg = await navigator.serviceWorker.ready;
+      const next = getNextAlarmDate(settings);
+      const delay = next - new Date();
+
+      // Schedule via SW message
+      reg.active?.postMessage({
+        type: 'SCHEDULE',
+        delay,
+        title: '⏰ 隔週アラーム',
+        body: `${next.getMonth()+1}月${next.getDate()}日 ${settings.alarmTime} のアラームです！`,
+        timestamp: next.getTime()
+      });
+    }
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      const settings = {
+        enabled: document.getElementById('enableToggle').checked,
+        startDate: document.getElementById('startDate').value,
+        alarmTime: document.getElementById('alarmTime').value,
+        alarmDay: parseInt(document.getElementById('alarmDay').value)
+      };
+      saveSettings(settings);
+
+      if (settings.enabled) {
+        const granted = await requestNotificationPermission();
+        if (!granted) {
+          alert('通知を許可してください。\n設定 → Safari → 通知');
+          return;
+        }
+        await scheduleNotifications(settings);
+        alert('✅ アラームをセットしました！');
+      } else {
+        alert('アラームをオフにしました。');
+      }
+
+      updateUI();
+    });
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // Update countdown every minute
+    updateUI();
+    setInterval(updateUI, 60000);
+  </script>
+</body>
+</html>
